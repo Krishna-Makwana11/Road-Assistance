@@ -10,18 +10,18 @@ export default function ProfileScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.card}>
         <View style={styles.avatarContainer}>
-          <Ionicons name="business" size={48} color="#e74c3c" />
+          <Ionicons name="business" size={44} color="#1B365D" />
         </View>
         <Text style={styles.garageName}>{garageProfile?.garageName}</Text>
         <Text style={styles.ownerName}>Owner: {garageProfile?.ownerName}</Text>
 
         <View style={styles.infoRow}>
-          <Ionicons name="call-outline" size={18} color="#718093" />
+          <Ionicons name="call-outline" size={18} color="#2563eb" />
           <Text style={styles.infoText}>{garageProfile?.phone}</Text>
         </View>
 
         <View style={styles.infoRow}>
-          <Ionicons name="location-outline" size={18} color="#718093" />
+          <Ionicons name="location-outline" size={18} color="#2563eb" />
           <Text style={styles.infoText}>{garageProfile?.address}</Text>
         </View>
 
@@ -46,7 +46,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     padding: 20,
-    backgroundColor: '#f5f6fa',
+    backgroundColor: '#f4f6f9',
     flexGrow: 1,
     justifyContent: 'center',
   },
@@ -55,9 +55,11 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
-    shadowColor: '#000',
+    borderWidth: 0.5,
+    borderColor: '#d9e2ec',
+    shadowColor: '#1B365D',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 3,
   },
@@ -65,7 +67,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#fdf2f2',
+    backgroundColor: '#e0f2fe',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
@@ -73,13 +75,13 @@ const styles = StyleSheet.create({
   garageName: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#1e272e',
+    color: '#1B365D',
     marginBottom: 4,
     textAlign: 'center',
   },
   ownerName: {
     fontSize: 14,
-    color: '#718093',
+    color: '#627d98',
     marginBottom: 20,
   },
   infoRow: {
@@ -89,13 +91,13 @@ const styles = StyleSheet.create({
   },
   infoText: {
     fontSize: 15,
-    color: '#2f3640',
+    color: '#334e68',
     marginLeft: 8,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: 'bold',
-    color: '#1e272e',
+    color: '#1B365D',
     marginTop: 20,
     marginBottom: 10,
     alignSelf: 'flex-start',
@@ -107,21 +109,21 @@ const styles = StyleSheet.create({
     marginBottom: 30,
   },
   serviceBadge: {
-    backgroundColor: '#f1f2f6',
-    paddingHorizontal: 10,
+    backgroundColor: '#e0f2fe',
+    paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 6,
+    borderRadius: 8,
     marginRight: 6,
     marginBottom: 6,
   },
   serviceText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#57606f',
+    color: '#0284c7',
   },
   logoutButton: {
     flexDirection: 'row',
-    backgroundColor: '#e74c3c',
+    backgroundColor: '#dc2626',
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 8,
@@ -129,7 +131,7 @@ const styles = StyleSheet.create({
   },
   logoutText: {
     color: '#fff',
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: 'bold',
   },
 });

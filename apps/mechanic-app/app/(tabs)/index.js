@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { StyleSheet, Text, View, FlatList, Switch, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { collection, query, where, onSnapshot, doc, updateDate, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { AuthContext } from '../../src/context/AuthContext';
 import { useRouter } from 'expo-router';
@@ -16,7 +16,6 @@ export default function LiveTicketsScreen() {
   useEffect(() => {
     if (!user) return;
 
-    // Listen to live tickets assigned to this garage
     const q = query(
       collection(db, 'tickets'),
       where('garageId', '==', user.uid)
@@ -27,7 +26,6 @@ export default function LiveTicketsScreen() {
       snapshot.forEach((docSnap) => {
         list.push({ id: docSnap.id, ...docSnap.data() });
       });
-      // Sort client-side by createdAt descending
       list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
       setTickets(list);
       setLoading(false);
@@ -51,7 +49,7 @@ export default function LiveTicketsScreen() {
 
   const renderTicket = ({ item }) => {
     const isCompletedOrRejected = ['done', 'cancelled', 'rejected'].includes(item.status);
-    if (isCompletedOrRejected) return null; // Only show active tickets on home screen
+    if (isCompletedOrRejected) return null;
 
     return (
       <TouchableOpacity
@@ -69,7 +67,7 @@ export default function LiveTicketsScreen() {
         <Text style={styles.vehicleText}>Vehicle: {item.vehicleType?.toUpperCase()} • Service: {item.serviceType}</Text>
 
         <View style={styles.cardFooter}>
-          <Text style={styles.tapToView}>Tap to manage ticket &rarr;</Text>
+          <Text style={styles.tapToView}>Review & respond &rarr;</Text>
         </View>
       </TouchableOpacity>
     );
@@ -77,28 +75,26 @@ export default function LiveTicketsScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Online/Offline Toggle Header */}
       <View style={styles.toggleContainer}>
         <View style={styles.toggleRow}>
-          <Ionicons name={isOnline ? "radio-button-on" : "radio-button-off"} size={22} color={isOnline ? "#2ecc71" : "#e74c3c"} />
+          <Ionicons name={isOnline ? "radio-button-on" : "radio-button-off"} size={22} color={isOnline ? "#27ae60" : "#dc2626"} />
           <Text style={styles.toggleLabel}>Status: {isOnline ? 'Online (Receiving Requests)' : 'Offline'}</Text>
         </View>
         <Switch
           value={isOnline}
           onValueChange={toggleOnlineStatus}
-          trackColor={{ false: '#bdc3c7', true: '#2ecc71' }}
+          trackColor={{ false: '#cbd5e1', true: '#27ae60' }}
           thumbColor="#fff"
         />
       </View>
 
-      {/* Tickets List */}
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#e74c3c" />
+          <ActivityIndicator size="large" color="#1B365D" />
         </View>
       ) : tickets.filter(t => !['done', 'cancelled', 'rejected'].includes(t.status)).length === 0 ? (
         <View style={styles.centered}>
-          <Ionicons name="car-outline" size={64} color="#bdc3c7" />
+          <Ionicons name="car-outline" size={64} color="#94a3b8" />
           <Text style={styles.noTicketsText}>No active service requests right now.</Text>
           <Text style={styles.noTicketsSubText}>Toggle online to start receiving customer tickets.</Text>
         </View>
@@ -117,7 +113,7 @@ export default function LiveTicketsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f6fa',
+    backgroundColor: '#f4f6f9',
   },
   toggleContainer: {
     flexDirection: 'row',
@@ -127,9 +123,11 @@ const styles = StyleSheet.create({
     padding: 16,
     margin: 12,
     borderRadius: 12,
-    shadowColor: '#000',
+    borderWidth: 0.5,
+    borderColor: '#d9e2ec',
+    shadowColor: '#1B365D',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.05,
     shadowRadius: 3,
     elevation: 2,
   },
@@ -138,9 +136,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   toggleLabel: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: 'bold',
-    color: '#2f3640',
+    color: '#1B365D',
     marginLeft: 8,
   },
   listContainer: {
@@ -152,11 +150,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
-    shadowColor: '#000',
+    borderWidth: 0.5,
+    borderColor: '#d9e2ec',
+    shadowColor: '#1B365D',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.06,
     shadowRadius: 6,
-    elevation: 3,
+    elevation: 2,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -165,42 +165,42 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   customerName: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: 'bold',
-    color: '#1e272e',
+    color: '#1B365D',
   },
   badge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 8,
   },
-  open: { backgroundColor: '#f39c12' },
-  accepted: { backgroundColor: '#3498db' },
-  on_the_way: { backgroundColor: '#9b59b6' },
+  open: { backgroundColor: '#fef3c7' },
+  accepted: { backgroundColor: '#e0f2fe' },
+  on_the_way: { backgroundColor: '#fae8ff' },
   badgeText: {
-    color: '#fff',
-    fontSize: 11,
+    color: '#1B365D',
+    fontSize: 10,
     fontWeight: 'bold',
   },
   issueText: {
-    fontSize: 15,
-    color: '#2f3640',
+    fontSize: 14,
+    color: '#334e68',
     marginBottom: 6,
   },
   vehicleText: {
-    fontSize: 13,
-    color: '#718093',
+    fontSize: 12,
+    color: '#627d98',
     marginBottom: 12,
   },
   cardFooter: {
-    borderTopWidth: 1,
-    borderTopColor: '#f1f2f6',
+    borderTopWidth: 0.5,
+    borderTopColor: '#f0f4f8',
     paddingTop: 8,
     alignItems: 'flex-end',
   },
   tapToView: {
     fontSize: 13,
-    color: '#e74c3c',
+    color: '#2563eb',
     fontWeight: '600',
   },
   centered: {
@@ -212,12 +212,12 @@ const styles = StyleSheet.create({
   noTicketsText: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#718093',
+    color: '#334e68',
     marginTop: 12,
   },
   noTicketsSubText: {
     fontSize: 13,
-    color: '#a4b0be',
+    color: '#627d98',
     textAlign: 'center',
     marginTop: 4,
   },

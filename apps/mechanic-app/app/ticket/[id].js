@@ -15,7 +15,6 @@ export default function TicketDetailsScreen() {
   useEffect(() => {
     if (!id) return;
 
-    // Listen to real-time changes on this specific ticket
     const ticketRef = doc(db, 'tickets', id);
     const unsubscribe = onSnapshot(ticketRef, (docSnap) => {
       if (docSnap.exists()) {
@@ -75,12 +74,11 @@ export default function TicketDetailsScreen() {
   if (loading || !ticket) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#e74c3c" />
+        <ActivityIndicator size="large" color="#1B365D" />
       </View>
     );
   }
 
-  // Leaflet map HTML with customer pin
   const mapHtml = `
     <!DOCTYPE html>
     <html>
@@ -107,12 +105,10 @@ export default function TicketDetailsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      {/* Map View */}
       <View style={styles.mapContainer}>
         <WebView originWhitelist={['*']} source={{ html: mapHtml }} style={styles.map} />
       </View>
 
-      {/* Ticket Info Card */}
       <View style={styles.card}>
         <View style={styles.headerRow}>
           <Text style={styles.customerName}>{ticket.customerName || 'Customer'}</Text>
@@ -122,7 +118,7 @@ export default function TicketDetailsScreen() {
         </View>
 
         <TouchableOpacity style={styles.callRow} onPress={callCustomer}>
-          <Ionicons name="call" size={18} color="#2ecc71" />
+          <Ionicons name="call" size={18} color="#2563eb" />
           <Text style={styles.callText}>Call: {ticket.customerPhone || 'Not provided'}</Text>
         </TouchableOpacity>
 
@@ -131,7 +127,6 @@ export default function TicketDetailsScreen() {
         <Text style={styles.detailText}>• Vehicle: {ticket.vehicleType?.toUpperCase()}</Text>
         <Text style={styles.detailText}>• Service: {ticket.serviceType}</Text>
 
-        {/* Action Buttons based on state */}
         <View style={styles.actionContainer}>
           {ticket.status === 'open' && (
             <View style={styles.buttonRow}>
@@ -177,7 +172,7 @@ export default function TicketDetailsScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#f5f6fa',
+    backgroundColor: '#f4f6f9',
     flexGrow: 1,
   },
   mapContainer: {
@@ -193,7 +188,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     marginTop: -20,
     padding: 20,
-    shadowColor: '#000',
+    shadowColor: '#1B365D',
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.1,
     shadowRadius: 6,
@@ -208,21 +203,21 @@ const styles = StyleSheet.create({
   customerName: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#1e272e',
+    color: '#1B365D',
   },
   badge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 8,
   },
-  open: { backgroundColor: '#f39c12' },
-  accepted: { backgroundColor: '#3498db' },
-  on_the_way: { backgroundColor: '#9b59b6' },
-  done: { backgroundColor: '#2ecc71' },
-  cancelled: { backgroundColor: '#e74c3c' },
-  rejected: { backgroundColor: '#718093' },
+  open: { backgroundColor: '#fef3c7' },
+  accepted: { backgroundColor: '#e0f2fe' },
+  on_the_way: { backgroundColor: '#fae8ff' },
+  done: { backgroundColor: '#dcfce7' },
+  cancelled: { backgroundColor: '#fee2e2' },
+  rejected: { backgroundColor: '#f1f5f9' },
   badgeText: {
-    color: '#fff',
+    color: '#1B365D',
     fontSize: 12,
     fontWeight: 'bold',
   },
@@ -233,20 +228,20 @@ const styles = StyleSheet.create({
   },
   callText: {
     fontSize: 16,
-    color: '#2ecc71',
+    color: '#2563eb',
     fontWeight: '600',
     marginLeft: 6,
   },
   sectionHeader: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: 'bold',
-    color: '#2f3640',
+    color: '#1B365D',
     marginTop: 10,
     marginBottom: 8,
   },
   detailText: {
-    fontSize: 15,
-    color: '#57606f',
+    fontSize: 14,
+    color: '#334e68',
     marginBottom: 6,
   },
   actionContainer: {
@@ -266,19 +261,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   btnAccept: {
-    backgroundColor: '#2ecc71',
+    backgroundColor: '#27ae60',
     flex: 0.48,
   },
   btnReject: {
-    backgroundColor: '#e74c3c',
+    backgroundColor: '#dc2626',
     flex: 0.48,
   },
   btnNavigate: {
-    backgroundColor: '#3498db',
+    backgroundColor: '#2563eb',
     marginBottom: 8,
   },
   btnDone: {
-    backgroundColor: '#2ecc71',
+    backgroundColor: '#27ae60',
   },
   btnText: {
     color: '#fff',
@@ -287,8 +282,8 @@ const styles = StyleSheet.create({
   },
   completedText: {
     textAlign: 'center',
-    fontSize: 15,
-    color: '#718093',
+    fontSize: 14,
+    color: '#627d98',
     fontStyle: 'italic',
     marginTop: 12,
   },
