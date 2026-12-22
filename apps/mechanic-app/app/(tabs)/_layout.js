@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Text } from 'react-native';
 
 export default function TabLayout() {
   return (
@@ -18,21 +18,21 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Live Tickets',
-          tabBarIcon: ({ color, size }) => <Ionicons name="flash" size={size} color={color} />,
+          tabBarIcon: ({ color }) => <Text style={{ fontSize: 18, color }}>⚡</Text>,
         }}
       />
       <Tabs.Screen
         name="history"
         options={{
           title: 'History',
-          tabBarIcon: ({ color, size }) => <Ionicons name="time" size={size} color={color} />,
+          tabBarIcon: ({ color }) => <Text style={{ fontSize: 18, color }}>🕒</Text>,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ color, size }) => <Ionicons name="person" size={size} color={color} />,
+          tabBarIcon: ({ color }) => <Text style={{ fontSize: 18, color }}>👤</Text>,
         }}
       />
     </Tabs>

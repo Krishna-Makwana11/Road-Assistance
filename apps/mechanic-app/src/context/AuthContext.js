@@ -1,6 +1,6 @@
 import React, { createContext, useState, useEffect } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase/config';
 
 export const AuthContext = createContext();
@@ -11,29 +11,43 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let isMounted = true;
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!isMounted) return;
       setUser(firebaseUser);
       if (firebaseUser) {
-        // Fetch garage profile associated with this UID
         try {
           const docRef = doc(db, 'garages', firebaseUser.uid);
           const docSnap = await getDoc(docRef);
-          if (docSnap.exists()) {
-            setGarageProfile({ id: docSnap.id, ...docSnap.data() });
-          } else {
-            setGarageProfile(null);
+          if (isMounted) {
+            if (docSnap.exists()) {
+              setGarageProfile({ id: docSnap.id, ...docSnap.data() });
+            } else {
+              setGarageProfile(null);
+            }
           }
         } catch (error) {
           console.error("Error fetching garage profile:", error);
-          setGarageProfile(null);
+          if (isMounted) setGarageProfile(null);
         }
       } else {
-        setGarageProfile(null);
+        if (isMounted) setGarageProfile(null);
       }
-      setLoading(false);
+      if (isMounted) setLoading(false);
     });
 
-    return unsubscribe;
+    // Fallback timeout in case Firestore hangs or blocks connection
+    const timer = setTimeout(() => {
+      if (isMounted && loading) {
+        setLoading(false);
+      }
+    }, 4000);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+      unsubscribe();
+    };
   }, []);
 
   const login = async (email, password) => {
