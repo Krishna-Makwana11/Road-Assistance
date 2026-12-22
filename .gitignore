@@ -1,1 +1,5 @@
 node_modules/\ndist/\n.expo/\n*.log\n.env\n.DS_Store
+node_modules/
+.expo/
+dist/
+npm-debug.log

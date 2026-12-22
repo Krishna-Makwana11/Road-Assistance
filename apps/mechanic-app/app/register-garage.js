@@ -8,7 +8,6 @@ import { db } from '../src/firebase/config';
 import { AuthContext } from '../src/context/AuthContext';
 import { SERVICE_TYPES } from '../src/constants';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 
 export default function RegisterGarageScreen() {
   const { user, setGarageProfile } = useContext(AuthContext);
@@ -58,7 +57,7 @@ export default function RegisterGarageScreen() {
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       aspect: [4, 3],
-      quality: 0.3, // Compressed to keep document size small
+      quality: 0.3,
       base64: true,
     });
 
@@ -87,7 +86,7 @@ export default function RegisterGarageScreen() {
           lng: location.lng,
           geohash: hash,
         },
-        licenseUrl: shopPhoto || '', // Storing image as Base64 directly in Firestore (100% free, no Storage bucket needed)
+        licenseUrl: shopPhoto || '',
         shopPhotoUrl: shopPhoto || '',
         status: 'pending',
         isOnline: false,
@@ -135,8 +134,7 @@ export default function RegisterGarageScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.photoButton} onPress={pickImage}>
-          <Ionicons name="image-outline" size={20} color="#1B365D" style={{ marginRight: 6 }} />
-          <Text style={styles.photoButtonText}>{shopPhoto ? 'Change Shop Photo / License' : 'Upload Shop Photo / License'}</Text>
+          <Text style={styles.photoButtonText}>{shopPhoto ? '📷 Change Shop Photo / License' : '📷 Upload Shop Photo / License'}</Text>
         </TouchableOpacity>
 
         {shopPhoto && (
@@ -241,7 +239,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   photoButton: {
-    flexDirection: 'row',
     backgroundColor: '#e0f2fe',
     borderWidth: 0.5,
     borderColor: '#bae6fd',

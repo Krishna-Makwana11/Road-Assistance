@@ -1,8 +1,6 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useContext } from 'react';
 import { StyleSheet, Text, View, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { AuthContext } from '../src/context/AuthContext';
-import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -29,9 +27,6 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
       <View style={styles.card}>
-        <View style={styles.iconContainer}>
-          <Ionicons name="car-sport" size={32} color="#1B365D" />
-        </View>
         <Text style={styles.title}>Garage Portal</Text>
         <Text style={styles.subtitle}>{isRegistering ? 'Create your mechanic account' : 'Sign in to your garage dashboard'}</Text>
 
@@ -69,77 +64,13 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f4f6f9',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  card: {
-    backgroundColor: '#fff',
-    padding: 28,
-    borderRadius: 16,
-    borderWidth: 0.5,
-    borderColor: '#d9e2ec',
-    shadowColor: '#1B365D',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 4,
-  },
-  iconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#e0f2fe',
-    justifyContent: 'center',
-    alignItems: 'center',
-    alignSelf: 'center',
-    marginBottom: 16,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1B365D',
-    marginBottom: 6,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 13,
-    color: '#627d98',
-    marginBottom: 24,
-    textAlign: 'center',
-  },
-  input: {
-    backgroundColor: '#f8fafc',
-    borderWidth: 0.5,
-    borderColor: '#cbd5e1',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 8,
-    fontSize: 15,
-    marginBottom: 16,
-    color: '#1e293b',
-  },
-  button: {
-    backgroundColor: '#1B365D',
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  switchButton: {
-    marginTop: 18,
-    alignItems: 'center',
-  },
-  switchText: {
-    color: '#2563eb',
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  container: { flex: 1, backgroundColor: '#f4f6f9', justifyContent: 'center', padding: 20 },
+  card: { backgroundColor: '#fff', padding: 28, borderRadius: 16 },
+  title: { fontSize: 24, fontWeight: 'bold', color: '#1B365D', marginBottom: 6, textAlign: 'center' },
+  subtitle: { fontSize: 13, color: '#627d98', marginBottom: 24, textAlign: 'center' },
+  input: { backgroundColor: '#f8fafc', borderWidth: 0.5, borderColor: '#cbd5e1', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 8, fontSize: 15, marginBottom: 16, color: '#1e293b' },
+  button: { backgroundColor: '#1B365D', paddingVertical: 14, borderRadius: 8, alignItems: 'center', marginTop: 4 },
+  buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+  switchButton: { marginTop: 18, alignItems: 'center' },
+  switchText: { color: '#2563eb', fontSize: 14, fontWeight: '600' },
 });

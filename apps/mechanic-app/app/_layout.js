@@ -1,37 +1,49 @@
-import React, { useContext } from 'react';
-import { Redirect, Stack } from 'expo-router';
+import React, { useContext, useEffect } from 'react';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { AuthContext, AuthProvider } from '../src/context/AuthContext';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Text } from 'react-native';
 
 function RootLayoutNav() {
   const { user, garageProfile, loading } = useContext(AuthContext);
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (loading) return;
+
+    const inTabsGroup = segments[0] === '(tabs)';
+
+    if (!user) {
+      // If not logged in, force redirect to login screen
+      router.replace('/login');
+    } else if (!garageProfile) {
+      // If logged in but no garage profile submitted yet
+      router.replace('/register-garage');
+    } else if (garageProfile.status === 'pending' || garageProfile.status === 'rejected') {
+      // If pending or rejected approval
+      router.replace('/pending-approval');
+    } else if (garageProfile.status === 'approved' && !inTabsGroup) {
+      // If approved, send to main dashboard
+      router.replace('/(tabs)');
+    }
+  }, [user, garageProfile, loading, segments]);
 
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#007AFF" />
+        <ActivityIndicator size="large" color="#1B365D" />
+        <Text style={{ marginTop: 12, color: '#1B365D', fontWeight: 'bold' }}>Loading Garage Portal...</Text>
       </View>
     );
   }
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      {!user ? (
-        // Not logged in -> Auth screens
-        <Stack.Screen name="login" />
-      ) : !garageProfile ? (
-        // Logged in but no garage registration -> Register garage
-        <Stack.Screen name="register-garage" />
-      ) : garageProfile.status === 'pending' ? (
-        // Waiting for admin approval
-        <Stack.Screen name="pending-approval" />
-      ) : garageProfile.status === 'rejected' ? (
-        // Rejected status
-        <Stack.Screen name="pending-approval" />
-      ) : (
-        // Approved -> Main App Tabs
-        <Stack.Screen name="(tabs)" />
-      )}
+      <Stack.Screen name="login" />
+      <Stack.Screen name="register-garage" />
+      <Stack.Screen name="pending-approval" />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="ticket/[id]" />
     </Stack>
   );
 }
@@ -49,5 +61,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: '#f4f6f9',
   },
 });
