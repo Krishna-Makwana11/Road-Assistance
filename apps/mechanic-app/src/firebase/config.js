@@ -4,7 +4,6 @@ import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// TODO: Replace with your actual Firebase web config keys from the Firebase console
 const firebaseConfig = {
   apiKey: "AIzaSyCEFAqFMz8JTYiZjD4dfhgptDgrqj3r9RA",
   authDomain: "roadside-assistance-548d3.firebaseapp.com",
