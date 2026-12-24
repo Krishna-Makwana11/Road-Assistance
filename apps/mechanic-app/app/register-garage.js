@@ -8,6 +8,7 @@ import { db } from '../src/firebase/config';
 import { AuthContext } from '../src/context/AuthContext';
 import { SERVICE_TYPES } from '../src/constants';
 import { useRouter } from 'expo-router';
+import LocationPickerModal from '../src/components/LocationPickerModal';
 
 export default function RegisterGarageScreen() {
   const { user, setGarageProfile } = useContext(AuthContext);
@@ -26,6 +27,8 @@ export default function RegisterGarageScreen() {
   const [shopPhoto, setShopPhoto] = useState(null);
   const [loadingLoc, setLoadingLoc] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [mapPickerVisible, setMapPickerVisible] = useState(false);
+  const [locationConfirmed, setLocationConfirmed] = useState(false);
 
   const toggleService = (key) => {
     if (selectedServices.includes(key)) {
@@ -47,11 +50,19 @@ export default function RegisterGarageScreen() {
       let loc = await Location.getCurrentPositionAsync({});
       setLat(loc.coords.latitude.toString());
       setLng(loc.coords.longitude.toString());
+      setLocationConfirmed(true);
       Alert.alert('Success', 'GPS location captured automatically!');
     } catch (error) {
       Alert.alert('Error', error.message);
     }
     setLoadingLoc(false);
+  };
+
+  const pickFromMap = (lat, lng) => {
+    if (lat == null || lng == null) return;
+    setLat(String(lat));
+    setLng(String(lng));
+    setLocationConfirmed(true);
   };
 
   const pickImage = async () => {
@@ -71,6 +82,10 @@ export default function RegisterGarageScreen() {
   const handleRegister = async () => {
     if (!garageName || !ownerName || !phone || !address || selectedServices.length === 0) {
       Alert.alert('Missing Fields', 'Please fill all details and select at least one service.');
+      return;
+    }
+    if (!locationConfirmed) {
+      Alert.alert('Location Required', 'Please set the shop location using "Use Current GPS Location" or "Pick on Map".');
       return;
     }
 
@@ -132,8 +147,18 @@ export default function RegisterGarageScreen() {
         </View>
 
         <TouchableOpacity style={styles.locButton} onPress={getAutoLocation} disabled={loadingLoc}>
-          {loadingLoc ? <ActivityIndicator color="#fff" /> : <Text style={styles.locButtonText}>📍 Auto-Detect GPS Location (Optional)</Text>}
+          {loadingLoc ? <ActivityIndicator color="#fff" /> : <Text style={styles.locButtonText}>📍 Use Current GPS Location</Text>}
         </TouchableOpacity>
+
+        <TouchableOpacity style={styles.mapButton} onPress={() => setMapPickerVisible(true)}>
+          <Text style={styles.mapButtonText}>🗺️ Pick Shop Location on Map</Text>
+        </TouchableOpacity>
+
+        <Text style={styles.locationHint}>
+          {locationConfirmed
+            ? `Shop coordinates: ${lat}, ${lng} (tap another option above to change it)`
+            : 'No shop location set yet. Choose your current location or drop a pin on the map.'}
+        </Text>
 
         <TouchableOpacity style={styles.photoButton} onPress={pickImage}>
           <Text style={styles.photoButtonText}>{shopPhoto ? '📷 Shop Photo Added' : '📷 Upload Shop Photo'}</Text>
@@ -145,6 +170,12 @@ export default function RegisterGarageScreen() {
           {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText}>Submit Registration</Text>}
         </TouchableOpacity>
       </View>
+
+      <LocationPickerModal
+        visible={mapPickerVisible}
+        onSelect={pickFromMap}
+        onClose={() => setMapPickerVisible(false)}
+      />
     </ScrollView>
   );
 }
@@ -160,8 +191,11 @@ const styles = StyleSheet.create({
   serviceChipSelected: { backgroundColor: '#1B365D', borderColor: '#1B365D' },
   serviceChipText: { color: '#475569', fontSize: 13 },
   serviceChipTextSelected: { color: '#fff', fontWeight: 'bold' },
-  locButton: { backgroundColor: '#2563eb', padding: 12, borderRadius: 8, alignItems: 'center', marginBottom: 12 },
+  locButton: { backgroundColor: '#2563eb', padding: 12, borderRadius: 8, alignItems: 'center', marginBottom: 8 },
   locButtonText: { color: '#fff', fontWeight: 'bold', fontSize: 13 },
+  mapButton: { backgroundColor: '#1B365D', padding: 12, borderRadius: 8, alignItems: 'center', marginBottom: 12 },
+  mapButtonText: { color: '#fff', fontWeight: 'bold', fontSize: 13 },
+  locationHint: { fontSize: 11, color: '#627d98', textAlign: 'center', marginBottom: 12, lineHeight: 15 },
   photoButton: { backgroundColor: '#e0f2fe', padding: 12, borderRadius: 8, alignItems: 'center', marginBottom: 12 },
   photoButtonText: { color: '#1B365D', fontWeight: 'bold', fontSize: 13 },
   previewImage: { width: '100%', height: 120, borderRadius: 8, marginBottom: 12, resizeMode: 'cover' },
