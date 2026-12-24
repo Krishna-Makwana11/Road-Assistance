@@ -3,6 +3,18 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { AuthContext, AuthProvider } from '../src/context/AuthContext';
 import { View, ActivityIndicator, StyleSheet, Text } from 'react-native';
 
+// True when we are already on the screen we would redirect to. Without this
+// the effect could call router.replace() on the current screen on every run,
+// which remounts it and looks like a constant refresh.
+const isAlreadyOn = (target, segments) => {
+  const key = segments.join('/');
+  if (target === '/login') return key === 'login';
+  if (target === '/register-garage') return key === 'register-garage';
+  if (target === '/pending-approval') return key === 'pending-approval';
+  if (target === '/(tabs)') return segments[0] === '(tabs)';
+  return false;
+};
+
 function RootLayoutNav() {
   const { user, garageProfile, loading } = useContext(AuthContext);
   const segments = useSegments();
@@ -12,21 +24,23 @@ function RootLayoutNav() {
     if (loading) return;
 
     const inTabsGroup = segments[0] === '(tabs)';
+    const isTicketScreen = segments[0] === 'ticket';
 
+    let target = null;
     if (!user) {
-      // If not logged in, force redirect to login screen
-      router.replace('/login');
+      target = '/login';
     } else if (!garageProfile) {
-      // If logged in but no garage profile submitted yet
-      router.replace('/register-garage');
+      target = '/register-garage';
     } else if (garageProfile.status === 'pending' || garageProfile.status === 'rejected') {
-      // If pending or rejected approval
-      router.replace('/pending-approval');
-    } else if (garageProfile.status === 'approved' && !inTabsGroup) {
-      // If approved, send to main dashboard
-      router.replace('/(tabs)');
+      target = '/pending-approval';
+    } else if (garageProfile.status === 'approved' && !inTabsGroup && !isTicketScreen) {
+      target = '/(tabs)';
     }
-  }, [user, garageProfile, loading, segments]);
+
+    // Never redirect to the screen we're already on.
+    if (!target || isAlreadyOn(target, segments)) return;
+    router.replace(target);
+  }, [user, garageProfile, loading, segments, router]);
 
   if (loading) {
     return (
