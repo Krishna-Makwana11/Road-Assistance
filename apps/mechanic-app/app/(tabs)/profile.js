@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import * as Location from 'expo-location';
 import { geohashForLocation } from 'geofire-common';
-import { doc, setDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { AuthContext } from '../../src/context/AuthContext';
 import LocationPickerModal from '../../src/components/LocationPickerModal';
@@ -96,6 +96,34 @@ export default function ProfileScreen() {
 
       if (user?.uid) {
         await setDoc(doc(db, 'garages', user.uid), updated, { merge: true });
+
+        // PROPAGATE TO ACTIVE TICKETS
+        // When a mechanic updates their profile (name, phone, shop location),
+        // we should update any active tickets so the customer sees the new info.
+        try {
+          const ticketsRef = collection(db, 'tickets');
+          const q = query(
+            ticketsRef,
+            where('status', 'in', ['open', 'accepted', 'on_the_way'])
+          );
+          const activeTicketsSnap = await getDocs(q);
+
+          if (!activeTicketsSnap.empty) {
+            const batch = writeBatch(db);
+            activeTicketsSnap.forEach((ticketDoc) => {
+              batch.update(ticketDoc.ref, {
+                garageName: updated.garageName,
+                garagePhone: updated.phone,
+                garageAddress: updated.address,
+                garageLocation: updated.location, // The static shop location
+              });
+            });
+            await batch.commit();
+          }
+        } catch (propError) {
+          console.error("Error propagating profile to tickets:", propError);
+          // We don't Alert here to avoid confusing the user; profile is saved.
+        }
       }
       setGarageProfile({ ...garageProfile, ...updated, id: user?.uid || garageProfile?.id });
       setIsEditing(false);

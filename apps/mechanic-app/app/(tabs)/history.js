@@ -64,7 +64,12 @@ export default function HistoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f6f9', padding: 12 },
+  container: {
+    flex: 1,
+    backgroundColor: '#f4f6f9',
+    paddingTop: 20,
+    paddingBottom: 12,
+  },
   card: { backgroundColor: '#fff', borderRadius: 12, padding: 16, marginTop: 12 },
   customerName: { fontSize: 16, fontWeight: 'bold', color: '#1B365D' },
   issueText: { fontSize: 13, color: '#334e68', marginTop: 4 },

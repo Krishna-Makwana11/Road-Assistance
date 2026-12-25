@@ -1,6 +1,6 @@
 import React, { createContext, useState, useEffect } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase/config';
 
 export const AuthContext = createContext();
@@ -60,6 +60,15 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     await signOut(auth);
+    // Also clear online status so user app doesn't show mechanic as online after logout
+    try {
+      if (user?.uid) {
+        const garageRef = doc(db, 'garages', user.uid);
+        await updateDoc(garageRef, { isOnline: false });
+      }
+    } catch (error) {
+      console.error("Error clearing online status on logout:", error);
+    }
     setGarageProfile(null);
   };
 
