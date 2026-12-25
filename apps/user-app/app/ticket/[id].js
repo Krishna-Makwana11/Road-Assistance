@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
-import { StyleSheet, Text, View, TextInput, TouchableOpacity, ActivityIndicator, Alert, ScrollView, KeyboardAvoidingView, Platform, Linking } from 'react-native';
+import { StyleSheet, Text, View, TextInput, TouchableOpacity, ActivityIndicator, Alert, ScrollView, KeyboardAvoidingView, Platform, Linking, Share } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { doc, onSnapshot, collection, addDoc, query, orderBy, serverTimestamp, getDoc } from 'firebase/firestore';
+import { doc, onSnapshot, collection, addDoc, query, orderBy, serverTimestamp, setDoc, getDoc } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { AuthContext } from '../../src/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,16 +15,58 @@ export default function TicketStatusScreen() {
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(true);
+  const [displayOtp, setDisplayOtp] = useState(null);
   const scrollViewRef = useRef();
+
+  const generateOTP = () => {
+    return Math.floor(100000 + Math.random() * 900000).toString();
+  };
 
   useEffect(() => {
     if (!id) return;
 
+    // Real-time listener for ticket updates
     const unsubscribeTicket = onSnapshot(doc(db, 'tickets', id), async (docSnap) => {
       if (docSnap.exists()) {
         const ticketData = { id: docSnap.id, ...docSnap.data() };
         setTicket(ticketData);
 
+        // AUTOMATIC TRIGGER: If mechanic requested completion (status is completion_requested or otpRequested is true)
+        // and OTP is not yet generated, automatically generate it right now!
+        const isCompletionRequested = ticketData.status === 'completion_requested' || ticketData.otpRequested === true;
+
+        if (isCompletionRequested && !ticketData.otp?.code && ticketData.status !== 'done') {
+          const newOtp = generateOTP();
+          try {
+            await setDoc(doc(db, 'tickets', id), {
+              otp: {
+                code: newOtp,
+                generatedAt: serverTimestamp(),
+                expiresAt: new Date(Date.now() + 600000), // 10 mins expiry
+                verified: false
+              },
+              otpRequested: true,
+              status: 'completion_requested'
+            }, { merge: true });
+
+            setDisplayOtp(newOtp);
+            Alert.alert(
+              'Service Completion Requested',
+              `Mechanic has requested completion. Your Verification OTP is: ${newOtp}. Share this with your mechanic.`
+            );
+          } catch (e) {
+            console.error("Error auto-generating OTP:", e);
+          }
+        }
+
+        // Keep local state synced with Firestore OTP
+        if (ticketData.otp?.code) {
+          setDisplayOtp(ticketData.otp.code);
+        } else if (ticketData.status === 'done') {
+          setDisplayOtp(null);
+        }
+
+        // Fetch Garage details
         if (ticketData.garageId && ticketData.garageId !== 'general') {
           try {
             const garageDoc = await getDoc(doc(db, 'garages', ticketData.garageId));
@@ -37,6 +79,7 @@ export default function TicketStatusScreen() {
       setLoading(false);
     });
 
+    // Chat listener
     const q = query(collection(db, 'tickets', id, 'messages'), orderBy('createdAt', 'asc'));
     const unsubscribeMessages = onSnapshot(q, (snapshot) => {
       const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -82,24 +125,16 @@ export default function TicketStatusScreen() {
     }
   };
 
-  // Haversine formula to calculate distance in KM and estimated time in mins
-  const calculateDistanceAndTime = (lat1, lon1, lat2, lon2) => {
-    if (!lat1 || !lon1 || !lat2 || !lon2) return { distance: '0.0', time: '0' };
-    const R = 6371; // Radius of the earth in km
-    const dLat = (lat2 - lat1) * (Math.PI / 180);
-    const dLon = (lon2 - lon1) * (Math.PI / 180);
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
-      Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    const distance = R * c; // Distance in km
-    const avgSpeedKmH = 25; // assumed average city speed
-    const timeMins = Math.round((distance / avgSpeedKmH) * 60);
-    return {
-      distance: distance.toFixed(1),
-      time: Math.max(timeMins, 2) // minimum 2 mins
-    };
+  const handleShareOtp = async () => {
+    if (displayOtp) {
+      try {
+        await Share.share({
+          message: `My Roadside Assistance Completion OTP is: ${displayOtp}. Please enter this in your mechanic app to finish the service.`
+        });
+      } catch (error) {
+        Alert.alert('Error', error.message);
+      }
+    }
   };
 
   if (loading) return <View style={styles.center}><ActivityIndicator size="large" color="#1E3A8A" /></View>;
@@ -110,28 +145,9 @@ export default function TicketStatusScreen() {
   const mapGarages = mechLoc ? [{ id: 'mech', garageName: garageDetails?.garageName || 'Mechanic', location: mechLoc }] : [];
   const isClosed = ['done', 'cancelled', 'rejected'].includes(ticket.status?.toLowerCase());
 
-  // Calculate live ETA if mechanic location exists
-  const stats = mechLoc ? calculateDistanceAndTime(userLoc.lat, userLoc.lng, mechLoc.lat, mechLoc.lng) : null;
-
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container} keyboardVerticalOffset={90}>
       <ScrollView ref={scrollViewRef} onContentSizeChange={() => scrollViewRef.current.scrollToEnd({ animated: true })}>
-
-        {/* Swiggy Style Live Status Banner */}
-        <View style={styles.swiggyBanner}>
-          <Text style={styles.swiggyTitle}>
-            {ticket.status === 'open' ? 'Finding Nearby Mechanic...' :
-             ticket.status === 'accepted' ? 'Mechanic Accepted Your Request' :
-             ticket.status === 'on_the_way' ? 'Mechanic is on the way' :
-             ticket.status === 'done' ? 'Service Completed Successfully' : 'Request Closed'}
-          </Text>
-          {stats && ticket.status === 'on_the_way' && (
-            <View style={styles.etaBox}>
-              <Text style={styles.etaText}>{stats.time} mins</Text>
-              <Text style={styles.etaSubText}>•  {stats.distance} km away</Text>
-            </View>
-          )}
-        </View>
 
         {/* 1. Map */}
         <View style={styles.mapContainer}>
@@ -156,10 +172,24 @@ export default function TicketStatusScreen() {
             </TouchableOpacity>
           )}
 
+          {/* AUTOMATIC OTP VERIFICATION CARD */}
+          {displayOtp && ticket.status !== 'done' && (
+            <View style={styles.otpCard}>
+              <Text style={styles.otpHeader}>⚠️ Mechanic Requested Completion</Text>
+              <Text style={styles.otpCode}>{displayOtp}</Text>
+              <Text style={styles.otpSub}>Give this 6-digit OTP to your mechanic to verify and close this ticket.</Text>
+
+              <TouchableOpacity style={styles.otpActionBtn} onPress={handleShareOtp}>
+                <Ionicons name="share-social-outline" size={16} color="#1E3A8A" />
+                <Text style={styles.otpActionText}>Share OTP via WhatsApp / SMS</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
           <View style={styles.divider} />
 
           {/* Details Section */}
-          <View style={styles.detailsRow}><Text style={styles.detailLabel}>Status:</Text><Text style={[styles.detailValue, {color: '#1E3A8A', fontWeight: 'bold'}]}>{ticket.status?.toUpperCase()}</Text></View>
+          <View style={styles.detailsRow}><Text style={styles.detailLabel}>Status:</Text><Text style={[styles.detailValue, {color: ticket.status === 'done' ? '#22C55E' : '#1E3A8A', fontWeight: 'bold'}]}>{ticket.status?.toUpperCase()}</Text></View>
           <View style={styles.detailsRow}><Text style={styles.detailLabel}>Issue:</Text><Text style={styles.detailValue}>{ticket.issue}</Text></View>
           <View style={styles.detailsRow}><Text style={styles.detailLabel}>Vehicle:</Text><Text style={styles.detailValue}>{ticket.vehicleType?.toUpperCase()}</Text></View>
 
@@ -210,11 +240,6 @@ export default function TicketStatusScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F0F2F5' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  swiggyBanner: { backgroundColor: '#16A34A', padding: 14, alignItems: 'center' },
-  swiggyTitle: { color: '#FFF', fontSize: 16, fontWeight: 'bold' },
-  etaBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, marginTop: 6 },
-  etaText: { color: '#FFF', fontSize: 14, fontWeight: 'bold' },
-  etaSubText: { color: '#FFF', fontSize: 13, marginLeft: 6 },
   mapContainer: { height: 210, backgroundColor: '#E2E8F0' },
   contentCard: { backgroundColor: '#FFF', marginTop: -15, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, shadowColor: '#000', shadowOpacity: 0.1, elevation: 4 },
   mechanicName: { fontSize: 20, fontWeight: 'bold', color: '#1E293B', marginBottom: 12 },
@@ -222,6 +247,12 @@ const styles = StyleSheet.create({
   callButtonText: { marginLeft: 8, fontSize: 14, color: '#1E3A8A', fontWeight: 'bold' },
   navLargeButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#1E3A8A', padding: 12, borderRadius: 10, marginBottom: 8, elevation: 2 },
   navLargeButtonText: { color: '#FFF', fontSize: 15, fontWeight: 'bold' },
+  otpCard: { backgroundColor: '#FEF3C7', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#F59E0B', marginVertical: 12, alignItems: 'center' },
+  otpHeader: { fontSize: 13, fontWeight: 'bold', color: '#B45309', textTransform: 'uppercase' },
+  otpCode: { fontSize: 32, fontWeight: 'bold', color: '#D97706', letterSpacing: 4, marginVertical: 4 },
+  otpSub: { fontSize: 12, color: '#78350F', textAlign: 'center', marginBottom: 10 },
+  otpActionBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: '#FCD34D' },
+  otpActionText: { marginLeft: 6, fontSize: 13, fontWeight: 'bold', color: '#1E3A8A' },
   divider: { height: 1, backgroundColor: '#E2E8F0', marginVertical: 14 },
   detailsRow: { flexDirection: 'row', marginBottom: 6 },
   detailLabel: { fontSize: 13, color: '#64748B', width: 100, fontWeight: '500' },
