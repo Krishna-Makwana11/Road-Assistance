@@ -180,17 +180,39 @@ export default function TicketDetailsScreen() {
       Alert.alert('No Location', 'Customer location is not available yet.');
       return;
     }
-    const dest = `${customerLoc.lat},${customerLoc.lng}`;
-    const url = hasMechanicLoc
-      ? `https://www.google.com/maps/dir/${mechLoc.lat},${mechLoc.lng}/${dest}/`
+    const dest = `${ticket.customerLocation.lat},${ticket.customerLocation.lng}`;
+
+    // Use the shop/garage location stored in the ticket (which gets updated when the mechanic updates their profile)
+    // as the starting point origin. Falls back to live GPS if garage location isn't in the ticket.
+    const garageLoc = ticket.garageLocation;
+    const hasGarageLoc = garageLoc && typeof garageLoc.lat === 'number' && typeof garageLoc.lng === 'number';
+
+    const url = hasGarageLoc
+      ? `https://www.google.com/maps/dir/${garageLoc.lat},${garageLoc.lng}/${dest}/`
       : `https://www.google.com/maps/dir/?api=1&destination=${dest}`;
+
     Linking.openURL(url).catch(() => Alert.alert('Error', 'Unable to open navigation.'));
+  };
+
+  // Strip the country code (e.g. +91 / 91) so the dialer gets a local number.
+  // Storing numbers with a country code is fine for display, but dialing
+  // tel:+919876543210 fails — the call can't be sent with the prefix attached.
+  const formatPhoneForCall = (phone) => {
+    if (!phone) return '';
+    const digits = phone.replace(/\D/g, '');
+    // India country code: strip leading 91 when a full local number follows.
+    if (digits.startsWith('91') && digits.length > 10) {
+      return digits.slice(2);
+    }
+    return digits;
   };
 
   const callCustomer = () => {
     const phone = ticket?.customerPhone;
     if (!phone) return Alert.alert('No Phone', 'Customer phone not available.');
-    Linking.openURL(`tel:${phone}`).catch(() => Alert.alert('Error', 'Unable to place call.'));
+    const dialNumber = formatPhoneForCall(phone);
+    if (!dialNumber) return Alert.alert('No Phone', 'Customer phone not available.');
+    Linking.openURL(`tel:${dialNumber}`).catch(() => Alert.alert('Error', 'Unable to place call.'));
   };
 
   const updateStatus = async (newStatus) => {
@@ -205,10 +227,6 @@ export default function TicketDetailsScreen() {
       Alert.alert('Error', error.message);
     }
   };
-
-  if (loading || !ticket) {
-    return <View style={styles.centered}><ActivityIndicator size="large" color="#1B365D" /></View>;
-  }
 
   // Map source. Built from a throttled "center" so the WebView is NOT rebuilt
   // on every render: react-native-webview reloads when the `source` object
@@ -247,6 +265,10 @@ export default function TicketDetailsScreen() {
   // Stable object identity so the WebView is not re-created/reloaded.
   const webViewSource = useMemo(() => ({ html: mapSrc }), [mapSrc]);
 
+  if (loading || !ticket) {
+    return <View style={styles.centered}><ActivityIndicator size="large" color="#1B365D" /></View>;
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.mapContainer}>
@@ -263,27 +285,28 @@ export default function TicketDetailsScreen() {
       )}
 
       <View style={styles.card}>
-        <Text style={styles.customerName}>{ticket.customerName || 'Customer'}</Text>
+        <Text style={styles.customerName}>Customer: {ticket.customerName || 'N/A'}</Text>
 
-        {ticket.customerPhone && (
+        {ticket.customerPhone ? (
           <TouchableOpacity style={styles.callRow} onPress={callCustomer}>
             <Text style={styles.callText}>📞 Call {ticket.customerPhone}</Text>
           </TouchableOpacity>
-        )}
+        ) : null}
 
-        <Text style={styles.detailText}>Issue: {ticket.issue}</Text>
-        <Text style={styles.detailText}>Vehicle: {ticket.vehicleType || ticket.vehicle || ''}</Text>
-        <Text style={styles.detailText}>Service: {ticket.service}</Text>
+        <Text style={styles.detailText}>
+          Status: <Text style={styles.statusValue}>{ticket.status?.toUpperCase() || 'OPEN'}</Text>
+        </Text>
+        <Text style={styles.detailText}>Issue: {ticket.issue || 'N/A'}</Text>
+        <Text style={styles.detailText}>Service: {ticket.service || 'N/A'}</Text>
+        <Text style={styles.detailText}>Vehicle: {ticket.vehicleType || ticket.vehicle || 'N/A'}</Text>
 
-        {/* Mechanic's own live location (shared with customer side) */}
-        {hasMechanicLoc && (
-          <View style={styles.locRow}>
-            <Text style={styles.locLabel}>Your location:</Text>
-            <Text style={styles.locCoords}>{mechLoc.lat.toFixed(5)}, {mechLoc.lng.toFixed(5)}</Text>
-          </View>
+        {hasCustomerLoc ? (
+          <Text style={styles.customerLocText}>
+            Customer Location: {customerLoc.lat.toFixed(5)}, {customerLoc.lng.toFixed(5)}
+          </Text>
+        ) : (
+          <Text style={styles.detailText}>Customer Location: Not shared yet</Text>
         )}
-        {tracking && <Text style={styles.trackingOn}>⟳ Your location is being shared live</Text>}
-        {!tracking && locError && <Text style={styles.trackingOff}>{locError}</Text>}
 
         <TouchableOpacity style={styles.navButton} onPress={openNavigation} disabled={!hasCustomerLoc}>
           <Text style={styles.navText}>
@@ -367,6 +390,8 @@ const styles = StyleSheet.create({
   callRow: { backgroundColor: '#f8fafc', borderWidth: 0.5, borderColor: '#cbd5e1', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 12, alignItems: 'center', marginBottom: 12 },
   callText: { color: '#2563eb', fontWeight: 'bold', fontSize: 14 },
   detailText: { fontSize: 14, color: '#334e68', marginBottom: 8 },
+  statusValue: { fontWeight: 'bold', color: '#2563eb' },
+  customerLocText: { fontSize: 14, color: '#10b981', fontWeight: 'bold', marginBottom: 12 },
   trackBox: { backgroundColor: '#eef2f7', borderRadius: 10, padding: 12, marginTop: 12 },
   trackTitle: { fontSize: 13, fontWeight: 'bold', color: '#1B365D', marginBottom: 8 },
   locRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },

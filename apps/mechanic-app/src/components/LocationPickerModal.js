@@ -15,7 +15,11 @@ export default function LocationPickerModal({ visible, initial, onSelect, onClos
 
   useEffect(() => {
     if (visible) {
-      setSelected(initial || null);
+      if (initial && typeof initial.lat === 'number') {
+        setSelected(initial);
+      } else {
+        setSelected(null);
+      }
       setLoading(true);
     }
   }, [visible, initial]);
@@ -29,6 +33,7 @@ export default function LocationPickerModal({ visible, initial, onSelect, onClos
   <style>
     html, body { margin: 0; padding: 0; height: 100%; width: 100%; }
     #map { height: 100%; width: 100%; }
+    .leaflet-control-attribution { font-size: 8px !important; }
   </style>
 </head>
 <body>
@@ -38,17 +43,26 @@ export default function LocationPickerModal({ visible, initial, onSelect, onClos
     var map = L.map('map').setView([${lat}, ${lng}], 16);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors'
+      attribution: 'OSM'
     }).addTo(map);
 
-    var marker = L.marker([${lat}, ${lng}]).addTo(map);
+    var marker = L.marker([${lat}, ${lng}], { draggable: true }).addTo(map);
+
+    function updatePos(lat, lng) {
+      window.ReactNativeWebView.postMessage(JSON.stringify({
+        lat: lat,
+        lng: lng
+      }));
+    }
 
     map.on('click', function (e) {
       marker.setLatLng(e.latlng);
-      window.ReactNativeWebView.postMessage(JSON.stringify({
-        lat: e.latlng.lat,
-        lng: e.latlng.lng
-      }));
+      updatePos(e.latlng.lat, e.latlng.lng);
+    });
+
+    marker.on('dragend', function (e) {
+      var pos = marker.getLatLng();
+      updatePos(pos.lat, pos.lng);
     });
   <\/script>
 </body>
@@ -58,19 +72,13 @@ export default function LocationPickerModal({ visible, initial, onSelect, onClos
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>📍 Pick Shop Location on Map</Text>
+          <Text style={styles.headerTitle}>📍 Pick Shop Location</Text>
           <TouchableOpacity onPress={onClose}>
             <Text style={styles.closeText}>✕</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.mapWrap}>
-          {loading && (
-            <View style={styles.loadingOverlay}>
-              <ActivityIndicator color="#1B365D" />
-              <Text style={styles.loadingText}>Loading map...</Text>
-            </View>
-          )}
           <WebView
             source={{ html: mapHtml(
               selected ? selected.lat : 28.6139,
@@ -81,16 +89,19 @@ export default function LocationPickerModal({ visible, initial, onSelect, onClos
                 const data = JSON.parse(e.nativeEvent.data);
                 if (typeof data.lat === 'number' && typeof data.lng === 'number') {
                   setSelected(data);
-                  onSelect(data.lat, data.lng);
                 }
-              } catch (err) {
-                // ignore malformed messages
-              }
+              } catch (err) {}
             }}
             onLoadEnd={() => setLoading(false)}
             originWhitelist={['*']}
             javaScriptEnabled
+            scrollEnabled={false}
           />
+          {loading && (
+            <View style={styles.loadingOverlay}>
+              <ActivityIndicator color="#1B365D" />
+            </View>
+          )}
         </View>
 
         <View style={styles.footer}>
@@ -99,8 +110,17 @@ export default function LocationPickerModal({ visible, initial, onSelect, onClos
               ? `Selected: ${selected.lat.toFixed(5)}, ${selected.lng.toFixed(5)}`
               : 'Tap the map to set the shop location'}
           </Text>
-          <TouchableOpacity style={styles.confirmButton} onPress={() => onSelect(selected ? selected.lat : null, selected ? selected.lng : null)} disabled={!selected}>
-            <Text style={styles.confirmText}>Use This Location</Text>
+          <TouchableOpacity
+            style={[styles.confirmButton, !selected && { opacity: 0.5 }]}
+            onPress={() => {
+              if (selected) {
+                onSelect(selected.lat, selected.lng);
+                onClose();
+              }
+            }}
+            disabled={!selected}
+          >
+            <Text style={styles.confirmText}>Confirm Location</Text>
           </TouchableOpacity>
         </View>
       </View>
