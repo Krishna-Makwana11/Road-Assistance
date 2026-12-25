@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "User App",
+    "slug": "user-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.roadside.userapp"
+    },
+    "android": {
+      "package": "com.roadside.userapp",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow User App to access your location to find nearby help."
+        }
+      ]
+    ],
+    "scheme": "userapp"
+  }
+}
